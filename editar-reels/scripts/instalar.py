@@ -183,7 +183,8 @@ def paquetes_kit():
     if not os.path.isfile(VENV_PY):
         return {}
     code = ("import importlib.util as u, json\n"
-            "r={m: bool(u.find_spec(m)) for m in ['faster_whisper','numpy','PIL','cv2','torch','mlx_whisper','nvidia.cudnn','nvidia.cublas']}\n"
+            "def f(m):\n try: return bool(u.find_spec(m))\n except Exception: return False\n"   # nvidia.* falla si no existe «nvidia»
+            "r={m: f(m) for m in ['faster_whisper','numpy','PIL','cv2','torch','mlx_whisper','nvidia.cudnn','nvidia.cublas']}\n"
             "try:\n import torch; r['torch_cuda']=torch.cuda.is_available()\nexcept Exception: r['torch_cuda']=False\n"
             "print(json.dumps(r))")
     c, o = run([VENV_PY, "-c", code], timeout=120)
