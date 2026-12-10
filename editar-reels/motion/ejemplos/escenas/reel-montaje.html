@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<!-- reel-montaje · editar-reels
+     La escena que usa scripts/montar.py: dibuja los SUBTÍTULOS y los GRÁFICOS de un reel en una capa transparente.
+     Todo sale de ../recursos/montaje.json (lo escribe montar.py desde trabajo/plan.json, ya pasado a segundos):
+       subtitulos  · trozos de 1-3 palabras (captions.json); la palabra clave sola, grande y en el color de acento, con sombra
+       graficos    · palabra-clave · tarjeta · titular · lista · cifra · cta · texto-detras (este va en la capa #detras)
+       cara        · la caja de la cara con el zoom máximo: NADA se pone encima
+     #delante = subtítulos + gráficos · #detras = solo el texto detrás de la cabeza (montar.py lo pone detrás de la persona recortada).
+     No la edites para un reel concreto: cambia trabajo/plan.json y vuelve a lanzar montar.py. Para una pieza a medida, crea tu propia
+     escena en graficos/escenas/ (mira motion/referencias/) y añádela al plan como "escenas". -->
+<link rel="stylesheet" href="../motor/estilo.css">
+<script src="../motor/kit-escenas.js"></script>
+<script src="../motor/motor.js"></script>
+<style>
+  .sub-caja { position:absolute; left:0; width:1080px; display:flex; flex-direction:column; align-items:center; pointer-events:none; }
+  .sub-linea { font:700 var(--sub-tam,62px)/1.04 var(--fuente-texto, var(--fuente)); letter-spacing:-.015em; color:#fff; white-space:nowrap;
+    text-shadow:0 4px 16px rgba(0,0,0,.6), 0 1px 3px rgba(0,0,0,.5); text-align:center; }
+  .sub-arriba { font-size:calc(var(--sub-tam,62px) * .78); font-weight:600; opacity:.96; margin-bottom:6px; }
+  .sub-clave { font:800 var(--clave-tam,124px)/.98 var(--fuente-titulo, var(--fuente)); letter-spacing:-.035em; color:var(--clave, var(--acento2));
+    text-shadow:0 6px 17px rgba(9,4,15,.8), 0 0 34px rgba(var(--halo), .35); white-space:nowrap; text-align:center; }
+  .g-pildora { display:flex; align-items:center; gap:22px; padding:18px 36px 18px 18px; border-radius:999px; white-space:nowrap;
+    background:rgba(var(--fondo-rgb), .74); backdrop-filter:blur(18px); border:1.5px solid rgba(255,255,255,.15);
+    box-shadow:0 24px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08); font:800 66px/1 var(--fuente-titulo, var(--fuente)); letter-spacing:-.03em; color:var(--texto); }
+  .g-pildora em, .g-titular em, .g-tarjeta em, .g-lista em, .g-cifra em { font-style:normal; color:var(--clave, var(--acento2)); }
+  .g-ico { width:84px; height:84px; border-radius:50%; background:var(--acento); color:var(--tinta); display:grid; place-items:center; flex:none; overflow:hidden; }
+  .g-ico img { width:64%; height:64%; object-fit:contain; }
+  .g-tarjeta { width:470px; padding:26px 28px; border-radius:calc(var(--radio) * 1.6); background:rgba(var(--fondo-rgb), .8); backdrop-filter:blur(20px);
+    border:1.5px solid rgba(255,255,255,.14); box-shadow:0 30px 70px rgba(0,0,0,.5); color:var(--texto); font-family:var(--fuente); }
+  .g-tarjeta .cab { display:flex; align-items:center; gap:18px; font:800 42px/1.08 var(--fuente-titulo, var(--fuente)); letter-spacing:-.02em; }
+  .g-tarjeta .cab img { width:66px; height:66px; border-radius:16px; object-fit:contain; background:#fff; padding:6px; }
+  .g-tarjeta .cab .g-ico { width:66px; height:66px; border-radius:18px; }
+  .g-tarjeta .sub { margin-top:12px; font:600 29px/1.25 var(--fuente-texto, var(--fuente)); color:var(--mute); }
+  .g-titular { width:1000px; text-align:center; font:900 112px/.95 var(--fuente-titulo, var(--fuente)); letter-spacing:-.045em; color:#fff;
+    text-shadow:0 8px 30px rgba(0,0,0,.65); }
+  .g-titular .peq { display:block; font:700 40px/1.2 var(--fuente-texto, var(--fuente)); letter-spacing:.06em; text-transform:uppercase; color:var(--mute); margin-bottom:10px; }
+  .g-lista { width:820px; padding:30px 34px; border-radius:calc(var(--radio) * 1.8); background:rgba(var(--fondo-rgb), .8); backdrop-filter:blur(20px);
+    border:1.5px solid rgba(255,255,255,.14); box-shadow:0 30px 70px rgba(0,0,0,.5); }
+  .g-lista .tit { font:800 40px/1.1 var(--fuente-titulo, var(--fuente)); color:var(--texto); margin-bottom:16px; }
+  .g-lista .fila { display:flex; align-items:center; gap:20px; padding:12px 0; font:700 44px/1.1 var(--fuente-texto, var(--fuente)); color:var(--texto); white-space:nowrap; }
+  .g-lista .chk { width:52px; height:52px; border-radius:50%; border:3px solid rgba(255,255,255,.3); display:grid; place-items:center; flex:none; color:var(--tinta); }
+  .g-cifra { width:1000px; text-align:center; color:#fff; }
+  .g-cifra .num { font:900 230px/.9 var(--fuente-titulo, var(--fuente)); letter-spacing:-.05em; color:var(--clave, var(--acento2)); text-shadow:0 10px 40px rgba(0,0,0,.6); }
+  .g-cifra .eti { font:700 48px/1.15 var(--fuente-texto, var(--fuente)); text-shadow:0 4px 16px rgba(0,0,0,.6); margin-top:8px; }
+  .g-cta { width:940px; color:var(--texto); font-family:var(--fuente); }
+  .g-cta .frase { font:800 64px/1.05 var(--fuente-titulo, var(--fuente)); letter-spacing:-.03em; text-align:center; margin-bottom:24px; text-shadow:0 6px 30px rgba(0,0,0,.6); }
+  .g-cta .frase em { font-style:normal; color:var(--clave, var(--acento2)); }
+  .g-cta .caja-com { display:flex; align-items:center; gap:20px; padding:18px 18px 18px 24px; border-radius:999px; background:rgba(var(--fondo-rgb), .84);
+    backdrop-filter:blur(20px); border:1.5px solid rgba(255,255,255,.16); box-shadow:0 26px 60px rgba(0,0,0,.5); }
+  .g-cta .avatar { width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg, var(--acento), var(--acento2)); flex:none; display:grid; place-items:center; font:800 34px/1 var(--fuente); color:var(--tinta); overflow:hidden; }
+  .g-cta .avatar img { width:100%; height:100%; object-fit:cover; }
+  .g-cta .escribe { flex:1; font:700 44px/1 var(--fuente); color:var(--texto); white-space:nowrap; overflow:hidden; }
+  .g-cta .escribe .ph { color:var(--mute); font-weight:500; }
+  .g-cta .cursor { display:inline-block; width:4px; height:46px; background:var(--acento); vertical-align:middle; margin-left:4px; }
+  .g-cta .enviar { width:84px; height:84px; border-radius:50%; background:var(--acento); color:var(--tinta); display:grid; place-items:center; flex:none; }
+  .g-detras { width:1080px; text-align:center; font:900 290px/.88 var(--fuente-titulo, var(--fuente)); letter-spacing:-.05em; color:var(--clave, var(--acento2)); white-space:nowrap; }
+</style>
+</head><body>
+<script>
+// ---------------------------------------------------------------------------------------------------- datos
+const M = (() => { const x = new XMLHttpRequest(); x.open('GET', '../recursos/montaje.json', false); x.send(); return JSON.parse(x.responseText); })();
+const MODO = /detras/.test(location.hash) ? 'detras' : 'delante';
+const RAIZ = document.documentElement.style;
+const E = M.estilo || {};
+if (E.acento) RAIZ.setProperty('--acento', E.acento);
+if (E.clave) RAIZ.setProperty('--clave', E.clave);
+if (E.acento2) RAIZ.setProperty('--acento2', E.acento2);
+if (E.fuente) RAIZ.setProperty('--fuente', E.fuente);
+if (E.fuente_titulo) RAIZ.setProperty('--fuente-titulo', E.fuente_titulo);
+if (E.fuente_texto) RAIZ.setProperty('--fuente-texto', E.fuente_texto);
+const S = M.subtitulos || {};
+RAIZ.setProperty('--sub-tam', (S.tam || 62) + 'px');
+RAIZ.setProperty('--clave-tam', (S.tam_clave || 124) + 'px');
+const em = (s) => String(s || '').replace(/\*([^*]+)\*/g, '<em>$1</em>');
+const CARA = M.cara || { x: 290, y: 330, w: 500, h: 620 };
+const SUBS_Y = S.y || 1280;                         // arriba de la caja de subtítulos
+const BANDA0 = CARA.y + CARA.h + 34, BANDA1 = SUBS_Y - 24;   // banda entre la barbilla y los subtítulos
+
+escena({ duracion: M.dur, ancho: 1080, alto: 1920, fondo: 'transparente' }, (MG) => {
+  const C = MG.curvas;
+  // ------------------------------------------------------------------------------------------------ gráficos
+  const G = (M.graficos || []).filter((g) => (g.tipo === 'texto-detras') === (MODO === 'detras'));
+  G.forEach((g, i) => {
+    let html = '';
+    const ico = g.logo ? `<span class="g-ico" style="background:#fff"><img src="${g.logo}"></span>` : `<span class="g-ico">${VK.icono(g.icono || 'check', 50, 'currentColor')}</span>`;
+    if (g.tipo === 'palabra-clave') html = `<div class="mg-abs g-pildora">${ico}<span>${em(g.texto)}</span></div>`;
+    else if (g.tipo === 'tarjeta') html = `<div class="mg-abs g-tarjeta"><div class="cab">${g.logo ? `<img src="${g.logo}">` : `<span class="g-ico">${VK.icono(g.icono || 'check', 34, 'currentColor')}</span>`}<span>${em(g.texto)}</span></div>${g.sub ? `<div class="sub">${em(g.sub)}</div>` : ''}</div>`;
+    else if (g.tipo === 'titular') html = `<div class="mg-abs g-titular">${g.sub ? `<span class="peq">${g.sub}</span>` : ''}${em(g.texto)}</div>`;
+    else if (g.tipo === 'lista') html = `<div class="mg-abs g-lista">${g.texto ? `<div class="tit">${em(g.texto)}</div>` : ''}${(g.items || []).map((it) => `<div class="fila"><span class="chk"></span><span>${em(it.texto)}</span></div>`).join('')}</div>`;
+    else if (g.tipo === 'cifra') html = `<div class="mg-abs g-cifra"><div class="num">0</div>${g.texto ? `<div class="eti">${em(g.texto)}</div>` : ''}</div>`;
+    else if (g.tipo === 'cta') html = `<div class="mg-abs g-cta"><div class="frase">${em(g.texto || ('Comenta *' + (g.palabra_cta || 'INFO') + '*'))}</div><div class="caja-com"><span class="avatar">${g.avatar ? `<img src="${g.avatar}">` : (g.usuario || 'T')[0].toUpperCase()}</span><span class="escribe"></span><span class="enviar">${VK.icono('flecha', 44, 'currentColor')}</span></div></div>`;
+    else if (g.tipo === 'texto-detras') html = `<div class="mg-abs g-detras" style="font-size:${Math.round(Math.min(330, 1650 / Math.max(3, String(g.texto).length)))}px">${g.texto}</div>`;
+    else html = `<div class="mg-abs g-pildora"><span>${em(g.texto)}</span></div>`;
+    g.el = MG.el(html);
+    g.el.dataset.id = g.id;
+    g.lado = g.lado === 'derecha' ? 1 : g.lado === 'izquierda' ? -1 : (i % 2 ? 1 : -1);
+    if (g.tipo === 'lista') g.filas = [...g.el.querySelectorAll('.fila')];
+    if (g.tipo === 'cta') { g.esc = g.el.querySelector('.escribe'); g.env = g.el.querySelector('.enviar'); g.frase = g.el.querySelector('.frase'); g.caja = g.el.querySelector('.caja-com'); }
+  });
+
+  // ------------------------------------------------------------------------------------------------ subtítulos
+  const F = MODO === 'delante' && S.activos !== false ? (M.frases || []) : [];
+  const caja = MG.el(`<div class="sub-caja" style="top:${SUBS_Y}px"></div>`);
+  const linArr = MG.el(`<div class="sub-linea sub-arriba"></div>`, caja), linPri = MG.el(`<div class="sub-linea"></div>`, caja);
+  const OCULTA = M.ocultar_subs || [];
+  const actual = (t) => { let c = null; for (let i = 0; i < F.length; i++) { if (F[i].start <= t + 1e-4 && t < F[i].end) c = i; } return c; };
+
+  // posición de cada gráfico (en la banda bajo la barbilla, o en su sitio)
+  function sitio(g, w, h) {
+    const banda = Math.max(0, BANDA1 - BANDA0);
+    let y = BANDA0 + Math.max(0, (banda - h) / 2);
+    if (g.tipo === 'cta') y = Math.max(BANDA0, 1480 - h - 40);                      // abajo, pero nunca encima de la cara
+    if (g.tipo === 'texto-detras') y = Math.max(150, CARA.y + CARA.h * 0.08 - h * 0.62);   // asoma por encima de la cabeza: la cabeza tapa ~20-30 %
+    if (g.y !== undefined && g.y !== null) y = g.y;
+    // poco sitio bajo la barbilla (toma muy cerrada): el gráfico se encoge un poco (hasta un 85 %; más pequeño ya no se lee) y puede bajar algo para no bajar a la zona que tapa Instagram
+    let k = 1;
+    if (g.tipo !== 'texto-detras' && g.y == null && y + h > 1480) {
+      k = Math.max(0.85, (1480 - Math.max(BANDA0, 300)) / h);
+      const arriba = Math.max(BANDA0, Math.min(y, 1480 - h * k));        // primero la cara (nunca encima), después la zona segura
+      y = arriba - h * (1 - k) / 2;                                        // pon() escala desde el centro
+    }
+    let x = (1080 - w) / 2;
+    if (g.tipo === 'tarjeta') x = g.lado < 0 ? 56 - w * (1 - k) / 2 : 1080 - 56 - w + w * (1 - k) / 2;
+    return { x, y, k };
+  }
+
+  window.__caja = (id) => { const g = G.find((x) => x.id === id); if (!g || +g.el.style.opacity < 0.05) return null; const r = g.el.getBoundingClientRect();
+    return [r.left / 1080, r.top / 1920, r.right / 1080, r.bottom / 1920]; };
+  window.__plan = G.map((g) => ({ id: g.id, tipo: g.tipo, desde: g.t0, hasta: g.t1, capa: MODO }));
+
+  return (t) => {
+    // ---------------- gráficos
+    let tapaSubs = OCULTA.some(([a, b]) => t >= a && t < b);
+    for (const g of G) {
+      const ent = g.entra ?? 0.45, sal = g.sale ?? 0.35;
+      if (t < g.t0 - 0.01 || t > g.t1 + sal) { g.el.style.opacity = 0; g.el.style.filter = 'none'; continue; }
+      const w = g.el.offsetWidth, h = g.el.offsetHeight, p = sitio(g, w, h);
+      let e, s;
+      if (g.tipo === 'tarjeta') {
+        e = MG.entra(g.el, t, g.t0, { dx: 480 * g.lado, dy: 0, escala0: 0.9, d: 0.55, curva: g.curva || 'salidaQuint' });
+        const q = C.entradaCubica(MG.k(t, g.t1, g.t1 + sal));
+        s = { x: 380 * g.lado * q, y: 0, s: 1 - 0.06 * q, op: 1 - q };
+        MG.pon(g.el, p.x + e.x + s.x, p.y + e.y, e.s * s.s * p.k, `perspective(1400px) rotateY(${-g.lado * (8 + 24 * (1 - e.p) + 20 * q)}deg)`);
+      } else {
+        const dy = g.tipo === 'texto-detras' ? 140 : g.tipo === 'titular' ? 70 : 80;
+        e = MG.entra(g.el, t, g.t0, { dy, escala0: g.tipo === 'cifra' ? 0.8 : 0.86, d: ent, curva: g.curva || 'salidaQuint' });
+        const q = C.entradaCubica(MG.k(t, g.t1, g.t1 + sal));
+        if (q > 0) MG.desenfoca(g.el, 0, q * 10);
+        s = { x: 0, y: -60 * q, s: 1 - 0.06 * q, op: 1 - q };
+        MG.pon(g.el, p.x + e.x, p.y + e.y + s.y, e.s * s.s * p.k);
+      }
+      g.el.style.opacity = Math.min(+g.el.style.opacity, s.op);
+      if (g.tipo === 'lista') g.filas.forEach((f, k) => {
+        const it = g.items[k], tk = it.t ?? (g.t0 + 0.25 + k * 0.4);
+        const ef = MG.entra(f, t, tk - 0.1, { dy: 30, escala0: 1, d: 0.35, curva: 'salidaQuint', base: 2 });
+        f.style.transform = `translateY(${ef.y}px)`;
+        const chk = f.querySelector('.chk'), pk = C.salidaQuint(MG.k(t, tk + 0.1, tk + 0.45));
+        chk.style.background = pk > 0 ? 'var(--acento)' : 'transparent'; chk.style.borderColor = pk > 0 ? 'var(--acento)' : 'rgba(255,255,255,.3)';
+        chk.innerHTML = pk > 0 ? VK.icono('check', 30, 'currentColor') : ''; chk.style.transform = `scale(${0.6 + 0.4 * C.atras(MG.k(t, tk + 0.1, tk + 0.45))})`;
+      });
+      if (g.tipo === 'cifra') {
+        const num = g.el.querySelector('.num');
+        MG.contador(num, t, g.t0, g.t0 + Math.min(1.2, (g.t1 - g.t0) * 0.6), g.desde || 0, g.valor || 0, { prefijo: g.prefijo || '', sufijo: g.sufijo || '', decimales: g.decimales || 0 });
+      }
+      if (g.tipo === 'cta') {
+        const pal = String(g.palabra_cta || 'INFO'), tEsc = g.t0 + 0.7, porLetra = 0.09, tEnv = tEsc + pal.length * porLetra + 0.25;
+        const n = Math.max(0, Math.min(pal.length, Math.floor((t - tEsc) / porLetra) + 1));
+        const parpadeo = Math.floor(t * 2.5) % 2 === 0 || (t > tEsc && t < tEnv);
+        g.esc.innerHTML = t < tEsc ? '<span class="ph">Añade un comentario…</span>' : pal.slice(0, n) + (parpadeo && t < tEnv + 0.6 ? '<span class="cursor"></span>' : '');
+        const pulsa = MG.k(t, tEnv, tEnv + 0.18), rb = C.rebote(MG.k(t, tEnv + 0.18, tEnv + 0.7));
+        g.env.style.transform = `scale(${t < tEnv + 0.18 ? 1 - 0.18 * pulsa : 0.82 + 0.18 * rb})`;
+        let f = MG.entra(g.frase, t, g.t0 + 0.1, { dy: 40, curva: 'salidaQuint', d: 0.45 }); g.frase.style.transform = `translateY(${f.y}px) scale(${f.s})`;
+        f = MG.entra(g.caja, t, g.t0 + 0.2, { dy: 60, curva: 'salidaQuint', d: 0.45 }); g.caja.style.transform = `translateY(${f.y}px) scale(${f.s})`;
+      }
+      // si el gráfico pisa la caja de subtítulos o lo pide el plan, los subtítulos se esconden mientras se ve
+      if (+g.el.style.opacity > 0.02 && (g.ocultar_subs || p.y + h * (1 + p.k) / 2 > SUBS_Y - 8)) tapaSubs = true;
+    }
+    // ---------------- subtítulos
+    if (!F.length) return;
+    const i = actual(t);
+    if (i === null || tapaSubs) { caja.style.opacity = 0; return; }
+    caja.style.opacity = 1;
+    const c = F[i], prev = F[i - 1];
+    const conArriba = c.key && prev && prev.phrase === c.phrase && !prev.key && c.start - prev.end < 0.15;
+    linArr.style.display = conArriba ? 'block' : 'none';
+    linArr.textContent = conArriba ? prev.text : '';
+    linPri.className = 'sub-linea' + (c.key ? ' sub-clave' : '');
+    linPri.textContent = c.key && /^[a-záéíóúñ]/.test(c.text) && S.mayus_clave ? c.text.toUpperCase() : c.text;
+    // entradas suaves y variadas, sin rebote: la clave crece y se enfoca; el resto sube un poco y se enfoca
+    const d = c.key ? 0.34 : 0.22, v = i % 3;
+    const e = MG.entra(linPri, t, c.start - 0.03, { d, dy: c.key ? 34 : (v === 1 ? 0 : 22), dx: v === 1 && !c.key ? 18 * (i % 2 ? 1 : -1) : 0,
+                                                 escala0: c.key ? 0.86 : (v === 2 ? 0.94 : 1), curva: 'salidaQuint', base: c.key ? 5 : 3 });
+    linPri.style.transform = `translate(${e.x}px,${e.y}px) scale(${e.s})`;
+    linPri.style.transformOrigin = '50% 60%';
+    // sale suave al final de la frase (si después hay un hueco)
+    const sig = F[i + 1], hueco = !sig || sig.start - c.end > 0.25;
+    if (hueco) { const q = C.entradaCubica(MG.k(t, c.end - 0.16, c.end)); caja.style.opacity = 1 - q; }
+  };
+});
+</script>
+</body></html>

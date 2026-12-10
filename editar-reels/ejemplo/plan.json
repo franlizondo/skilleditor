@@ -1,0 +1,82 @@
+{
+ "estilo": {
+  "tema": "viegas-oscuro",
+  "acento": "#E78F72",
+  "clave": "#E78F72"
+ },
+ "subtitulos": {
+  "activos": true
+ },
+ "camara": {
+  "base": [
+   1.0,
+   1.04
+  ],
+  "golpes": "auto",
+  "max": 1.12
+ },
+ "graficos": [
+  {
+   "id": "gancho",
+   "tipo": "palabra-clave",
+   "palabra": "anuncios",
+   "texto": "Anuncios *con IA*",
+   "icono": "estrella"
+  },
+  {
+   "id": "foto",
+   "tipo": "tarjeta",
+   "palabra": "foto",
+   "texto": "Foto movida",
+   "sub": "y sin buena luz",
+   "icono": "cruz",
+   "lado": "izquierda"
+  },
+  {
+   "id": "ayer",
+   "tipo": "titular",
+   "palabra": "ayer",
+   "texto": "*PARA AYER*",
+   "sub": "y lo quieren",
+   "dura": 1.5
+  },
+  {
+   "id": "recursos",
+   "tipo": "lista",
+   "palabra": "producto",
+   "texto": "La IA genera",
+   "items": [
+    {
+     "texto": "El *producto*",
+     "palabra": "producto"
+    },
+    {
+     "texto": "El *vapor*",
+     "palabra": "vapor"
+    },
+    {
+     "texto": "El *café*",
+     "palabra": "café"
+    }
+   ]
+  },
+  {
+   "id": "claude",
+   "tipo": "tarjeta",
+   "palabra": "Claude",
+   "texto": "Claude",
+   "sub": "monta el anuncio",
+   "logo": "../../marca/logos/claude.svg",
+   "lado": "derecha"
+  },
+  {
+   "id": "gym",
+   "tipo": "texto-detras",
+   "palabra": "gimnasio",
+   "texto": "GYM",
+   "dura": 1.8
+  }
+ ],
+ "musica": "lofi",
+ "efectos": "auto"
+}
